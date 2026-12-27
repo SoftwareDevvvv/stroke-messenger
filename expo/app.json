@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "Untitled",
+    "name": "Wasl",
     "slug": "pea03014ab0604ecba20c6cc524bc30e5",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "pea03014ab0604ecba20c6cc524bc30e5",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,10 +28,27 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#F6F7FB",
+          "dark": {
+            "image": "./assets/splash-dark.png",
+            "backgroundColor": "#0E1027"
+          }
+        }
+      ]
     ],
     "android": {
-      "package": "app.pea03014ab0604ecba20c6cc524bc30e5"
+      "package": "app.pea03014ab0604ecba20c6cc524bc30e5",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#2E3A9F"
+      }
     }
   }
 }

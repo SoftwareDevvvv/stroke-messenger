@@ -5,8 +5,12 @@ import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
-import { Platform } from "react-native";
+import { ReadexPro_400Regular } from "@expo-google-fonts/readex-pro/400Regular";
+import { ReadexPro_500Medium } from "@expo-google-fonts/readex-pro/500Medium";
+import { ReadexPro_600SemiBold } from "@expo-google-fonts/readex-pro/600SemiBold";
+import { useFonts } from "expo-font";
+import { useCallback, useLayoutEffect, useState } from "react";
+import { Platform, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
@@ -17,8 +21,10 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
-import { ToastHost } from "../components/ui/Toast";
+import { BottomSheet, Button, LaunchScreen, ToastHost } from "../components/wasl";
+import { fill } from "../lib/i18n";
+import { PreferencesProvider, usePreferences } from "../lib/preferences";
+import { fontFamily, navigationThemes, palette, useAppColorScheme } from "../lib/theme";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -55,8 +61,44 @@ export const unstable_settings = {
 };
 
 export default function RootLayout() {
+  return (
+    <PreferencesProvider>
+      <App />
+    </PreferencesProvider>
+  );
+}
+
+/** Asks before the restart a change of layout direction needs on a phone. */
+function DirectionSheet() {
+  const { t, pendingLanguage, confirmLanguage, cancelLanguage } = usePreferences();
+  // Keeps the wording while the sheet travels away.
+  const [last, setLast] = useState(pendingLanguage);
+  if (pendingLanguage && pendingLanguage !== last) setLast(pendingLanguage);
+  const language = last ? t.language[last] : "";
+  return (
+    <BottomSheet
+      visible={pendingLanguage !== null}
+      onClose={cancelLanguage}
+      title={t.direction.title}
+      description={fill(t.direction.body, { language })}
+    >
+      <View className="gap-2 px-margin pt-2">
+        <Button label={t.direction.confirm} onPress={confirmLanguage} />
+        <Button label={t.common.cancel} variant="quiet" onPress={cancelLanguage} />
+      </View>
+    </BottomSheet>
+  );
+}
+
+function App() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const { ready, t } = usePreferences();
+  const [fontsLoaded, fontError] = useFonts({ ReadexPro_400Regular, ReadexPro_500Medium, ReadexPro_600SemiBold });
+  const [launched, setLaunched] = useState(false);
+  const finishLaunch = useCallback(() => setLaunched(true), []);
+  const fontsSettled = fontsLoaded || fontError !== null;
+  const colors = palette[scheme];
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -85,15 +127,34 @@ export default function RootLayout() {
                 <ReduceMotionSync />
                 <OSBridge />
                 <StatusBar style="auto" />
-                <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
-                </ExpandHost>
+                {fontsSettled && ready ? (
+                  <ExpandHost>
+                    <Stack
+                      screenOptions={{
+                        headerShown: false,
+                        ...platformStackOptions,
+                        contentStyle: { backgroundColor: colors.background },
+                      }}
+                    >
+                      <Stack.Screen name="(tabs)" />
+                      <Stack.Screen
+                        name="gallery"
+                        options={{
+                          headerShown: true,
+                          title: t.settings.gallery,
+                          headerBackButtonDisplayMode: "minimal",
+                          headerShadowVisible: false,
+                          headerTintColor: colors.primary,
+                          headerTitleStyle: { fontFamily: fontFamily.semibold, color: colors.foreground },
+                          headerStyle: { backgroundColor: colors.background },
+                        }}
+                      />
+                    </Stack>
+                  </ExpandHost>
+                ) : null}
+                <DirectionSheet />
                 <ToastHost />
+                {launched ? null : <LaunchScreen ready={fontsSettled && ready} fontsLoaded={fontsLoaded} onDone={finishLaunch} />}
               </ThemeProvider>
             </LovableSimulatorGuard>
           </LovablePreviewSafeArea>
